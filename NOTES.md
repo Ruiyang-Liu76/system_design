@@ -12,5 +12,6 @@
 - Session 2: 60-min mock (teacher = interviewer, timed by phase) + 10-min debrief with scorecard → `mocks/NN-<question>.md` + learning record.
 - From question 3 onward, mocks include a 5-min curveball from an earlier question (interleaving).
 
-## Open items
-- Check whether GitHub renders Mermaid v11 `@{ shape: ... }` syntax (needed for stacked-rect / h-pipe shapes). Fall back to classic shapes + classDef if not.
+## Diagram conventions (verified on GitHub 2026-12-01)
+- GitHub renders Mermaid v11 shape syntax. Use: stadium=client, hex=edge/gateway, rect=service, st-rect=fleet, rect + `stroke-dasharray: 5 5`=batch, h-cyl=log/queue, cyl=data store.
+- Colour paths with `linkStyle`: write #2563eb (blue), read #16a34a (green), control/audit #ea580c (orange). Example: `reference/_mermaid-shape-test.md`.
