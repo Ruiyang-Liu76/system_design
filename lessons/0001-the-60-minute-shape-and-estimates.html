@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0001 · The 60-minute shape & estimates that drive the design</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<div class="kicker">Session 0a · Foundations · 45 min</div>
+<h1>The 60-minute shape, and estimates that drive the design</h1>
+<p class="lede">Today's goal: in about three minutes, produce an estimate that settles a design decision, and say out loud which decision it settles.</p>
+
+<p class="timer">⏱ Suggested split: read 10 min · drill 15 min · quiz 5 min · chat with me 15 min</p>
+
+<h2>1. The shape of the hour</h2>
+
+<p>Interviewers score you on signal per minute. A fixed running order stops you from spending 25 minutes on requirements and leaving none for the deep dives, which is where seniority shows. Hello Interview's <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Delivery Framework</a> gives this sequence: requirements (~5 min), core entities (~2), API (~5), optional data flow (~5), high-level design (10–15), then deep dives with the remaining ~10.</p>
+
+<p>Their timings fit a 45-minute slot. Here is the same order stretched to the 60 minutes from your cheat-sheet template. <span class="note">(This is our adaptation, not their published split.)</span></p>
+
+<table>
+<tr><th>Min</th><th>Phase</th><th>What you're proving</th></tr>
+<tr><td class="num">0–5</td><td>Clarify</td><td>You narrow scope to the top 3 functional and top 3–5 non-functional requirements, and you <em>write them down</em>.</td></tr>
+<tr><td class="num">5–10</td><td>Estimates</td><td>The numbers tell you which design to pick. You aren't just doing arithmetic for show.</td></tr>
+<tr><td class="num">10–17</td><td>API + data model</td><td>You know what the system's contract is and what it stores.</td></tr>
+<tr><td class="num">17–30</td><td>High-level design</td><td>A working end-to-end design that satisfies every functional requirement. It can be naive.</td></tr>
+<tr><td class="num">30–48</td><td>Deep dives</td><td>You find the hard parts yourself and fix them with numbers. <strong>Seniors lead this part.</strong></td></tr>
+<tr><td class="num">48–55</td><td>Failure + abuse</td><td>What breaks, what happens when it does, and how you'd detect it.</td></tr>
+<tr><td class="num">55–60</td><td>Wrap-up</td><td>The trade-offs you chose deliberately, and what changes at 10× scale.</td></tr>
+</table>
+
+<div class="box key">
+<strong>The key rule for estimates.</strong> Hello Interview says capacity estimation is "often unnecessary" and you should only do it if it would change your design (<a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">source</a>). So never present an estimate without its consequence. A bare "~1k writes/s" gives the interviewer no signal. "~1k writes/s peak, so a single primary handles it and I won't shard on day one" does.
+</div>
+
+<h2>2. The estimation kit</h2>
+
+<p>Three formulas cover almost every estimate. Round hard, and say your assumptions out loud as you go.</p>
+
+<div class="formula">avg QPS     = events per day ÷ active seconds per day        (1 day = 86,400 s ≈ 10⁵ s)
+peak QPS    = avg QPS × peak factor                          (an ASSUMPTION: always state it)
+storage     = events/day × bytes/event × days retained × replication factor
+bandwidth   = QPS × bytes per request
+memory      = items kept hot × bytes per item               (index entries, cache, order book…)</div>
+
+<p><strong>Trading twist.</strong> Markets don't spread load over 24 hours. Use the trading session as your "active seconds". For US equities' regular session, 6.5 hours is 23,400 s. Then apply a peak factor for the open and the close. <span class="note">(The peak factor is always an assumption, so say it.)</span></p>
+
+<h3>Latency anchors</h3>
+<p>From Peter Norvig's <a href="https://norvig.com/21-days.html#answers">table of approximate timings</a>. The numbers date from 2002, and the disk rows in particular are dated (SSDs aren't on the list). <a href="https://colin-scott.github.io/personal_website/research/interactive_latency.html">Colin Scott's interactive version</a> projects them forward by year. Memorise the <em>orders of magnitude</em>, not the exact digits.</p>
+
+<table>
+<tr><th>Operation</th><th class="num">Time</th></tr>
+<tr><td>L1 cache fetch</td><td class="num">0.5 ns</td></tr>
+<tr><td>Mutex lock/unlock</td><td class="num">25 ns</td></tr>
+<tr><td>Main memory fetch</td><td class="num">100 ns</td></tr>
+<tr><td>Send 2 KB over a 1 Gbps network</td><td class="num">20 µs</td></tr>
+<tr><td>Read 1 MB sequentially from memory</td><td class="num">250 µs</td></tr>
+<tr><td>Disk seek <span class="note">(spinning disk)</span></td><td class="num">8 ms</td></tr>
+<tr><td>Read 1 MB sequentially from disk <span class="note">(spinning disk)</span></td><td class="num">20 ms</td></tr>
+<tr><td>Packet US → Europe → US</td><td class="num">150 ms</td></tr>
+</table>
+
+<p class="note">Why this matters for HFT: a matching engine's whole per-event budget is measured in microseconds. One trip to a remote service (≥ tens of µs) or one disk seek (ms) uses all of it. That's the reason those designs keep everything in memory, on one thread, on one box. We'll get there in question 2.</p>
+
+<h2>3. Drill: do the arithmetic yourself</h2>
+<p>Answers are accepted within <strong>2×</strong>. You can type <code>3.9k</code>, <code>9T</code>, <code>9TB</code> or <code>9e12</code>. For billions use <code>G</code> (<code>10G</code>), not <code>B</code>, because <code>B</code> is read as bytes. Use rounded mental math and don't reach for a calculator. Interviews don't let you use one either.</p>
+
+<h3>A. URL shortener (warm-up for question 1)</h3>
+<p>Assume: 100M new short URLs per month, 100 reads for every write, 500 bytes per row, kept for 5 years, replication factor 3, peak = 3× average.</p>
+<div class="drill" data-tol="2">
+  <div class="row" data-answer="38.6" data-label="Average write QPS" data-unit="req/s"></div>
+  <div class="row" data-answer="3858" data-label="Average read QPS" data-unit="req/s"></div>
+  <div class="row" data-answer="11574" data-label="Peak read QPS" data-unit="req/s"></div>
+  <div class="row" data-answer="9e12" data-label="Total storage incl. replicas" data-unit="bytes"></div>
+  <details class="work"><summary>Show working</summary>
+  <div class="formula">writes: 1e8 / (30 × 86,400 ≈ 2.6e6 s) ≈ 40/s
+reads:  40 × 100 ≈ 4k/s;   peak ≈ 3 × 4k ≈ 12k/s
+rows:   1e8 × 12 × 5 = 6e9;  × 500 B = 3e12 = 3 TB;  × 3 replicas = 9 TB</div>
+  <p><strong>So what?</strong> 12k reads/s against data that's mostly hot is a case for caching. 9 TB is too much to keep comfortably on one node over 5 years, so you'll need a partitioning story. 40 writes/s won't strain anything. That tells you to spend your deep-dive time on the read path and ID generation, not on write throughput.</p>
+  </details>
+</div>
+
+<h3>B. Trade capture (your home turf)</h3>
+<p>Assume: 5M trades per day, all within a 6.5-hour session (23,400 s). Peak = 5× the session average. 2 KB per trade record. Keep 7 years at 252 trading days per year, replication factor 3. You also keep an in-memory index of today's trades for intraday lookups, at 200 bytes per entry. <span class="note">(All of these are made-up assumptions for practice.)</span></p>
+<div class="drill" data-tol="2">
+  <div class="row" data-answer="213.7" data-label="Average session QPS" data-unit="trades/s"></div>
+  <div class="row" data-answer="1068" data-label="Peak QPS" data-unit="trades/s"></div>
+  <div class="row" data-answer="1e10" data-label="Raw bytes per day" data-unit="bytes"></div>
+  <div class="row" data-answer="5.29e13" data-label="7-year storage incl. replicas" data-unit="bytes"></div>
+  <div class="row" data-answer="1e9" data-label="Intraday index memory" data-unit="bytes"></div>
+  <details class="work"><summary>Show working</summary>
+  <div class="formula">avg:    5e6 / 23,400 ≈ 5e6 / 2.5e4 = 200/s     peak: ≈ 1k/s
+day:    5e6 × 2 KB = 1e10 = 10 GB
+7 yr:   10 GB × 252 × 7 ≈ 17.6 TB;  × 3 ≈ 53 TB
+index:  5e6 × 200 B = 1e9 = 1 GB</div>
+  <p><strong>So what?</strong> About 1k writes/s at peak is modest. The harder problems here are correctness (idempotency, no lost trades) and the 7-year retention: partition by trade date and move old partitions to cheaper storage. The 1 GB intraday index fits comfortably in RAM on one box. That's what lets you say "no distributed cache needed for intraday lookups".</p>
+  </details>
+</div>
+
+<h2>4. Quick check</h2>
+<div class="quiz" data-quiz='[
+ {"q":"Fetch from main memory takes roughly…","options":["20 µs","8 ms","100 ns","0.5 ns"],"answer":2,"why":"~100 ns (Norvig). That&#39;s 200× an L1 hit."},
+ {"q":"Sending 2 KB over a 1 Gbps network takes roughly…","options":["100 ns","8 ms","150 ms","20 µs"],"answer":3,"why":"~20 µs. One network hop costs about 200 main-memory fetches."},
+ {"q":"A packet round trip US → Europe → US takes roughly…","options":["150 ms","20 µs","8 ms","1 ms"],"answer":0,"why":"~150 ms. This is why multi-region designs avoid synchronous cross-region writes."},
+ {"q":"Reading 1 MB sequentially from memory takes roughly…","options":["20 ms","250 µs","100 ns","8 ms"],"answer":1,"why":"~250 µs. The same read from a spinning disk is ~20 ms, 80× slower."},
+ {"q":"Per Hello Interview, when should you do capacity estimation?","options":["Always before drawing any boxes","After the deep dives finish","Only when it changes design","Only when the interviewer asks"],"answer":2,"why":"Estimate when the result changes a decision, and say which decision."},
+ {"q":"For mental math, one day in seconds is about…","options":["≈ 10^3 s","≈ 10^4 s","≈ 10^6 s","≈ 10^5 s"],"answer":3,"why":"86,400 ≈ 10⁵. For trading, use the session length instead (6.5 h ≈ 2.3 × 10⁴ s)."},
+ {"q":"You have just computed ~1k writes/s at peak. What do you say next?","options":["Recompute it with exact figures","State the design it decides","Move on without any comment","Ask the interviewer to confirm"],"answer":1,"why":"The number&#39;s only value is the decision it settles. Name the decision."}
+]'></div>
+
+<h2>5. Your turn: in chat with me</h2>
+<div class="ask">
+<p><strong>Retrieval task (do this without scrolling up).</strong> Reply to me in the terminal with:</p>
+<ol>
+<li>The 7 phases of the 60-minute plan, in order, with rough minutes.</li>
+<li>A 3-minute spoken-style estimate for <em>your own</em> Bloomberg trade-capture system, using numbers you believe are realistic (keep anything confidential vague), and the <strong>one design decision</strong> it drives.</li>
+</ol>
+<p>I'll grade it like an interviewer would, then we'll close the session.</p>
+</div>
+
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> Hello Interview, <a href="https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery">Delivery Framework</a> (~15 min). Then skim Norvig's <a href="https://norvig.com/21-days.html#answers">timing table</a>.</p>
+<p>Reference sheet for review: <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/numbers-and-estimation.md">numbers-and-estimation.md</a>.</p>
+
+<p class="ask">❓ Anything unclear? Ask me in the chat. I'm your teacher for this, and follow-up questions are the fastest way to fix gaps.</p>
+
+<nav class="course"><span>← Start</span><span><a href="../PLAN.md">Plan</a></span><span>Next: 0b · Choosing a data store →</span></nav>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/drill.js"></script>
+</body>
+</html>

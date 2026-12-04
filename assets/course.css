@@ -1,0 +1,42 @@
+/* Shared course stylesheet: every lesson links this. Tufte-ish: serif text, narrow measure, quiet chrome. */
+:root{--ink:#1f2328;--muted:#5b636e;--rule:#d8dde3;--bg:#fffdf8;--card:#ffffff;--accent:#2563eb;--ok:#15803d;--bad:#b91c1c;--write:#2563eb;--read:#16a34a;--ctrl:#ea580c;}
+@media (prefers-color-scheme:dark){:root{--ink:#e6e6e6;--muted:#a0a7b1;--rule:#353b43;--bg:#15181c;--card:#1c2026;--accent:#7aa2ff;--ok:#4ade80;--bad:#f87171;}}
+*{box-sizing:border-box}
+html{font-size:18px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Charter,"Iowan Old Style",Georgia,serif;line-height:1.55}
+main{max-width:46rem;margin:0 auto;padding:3rem 1.25rem 5rem}
+h1{font-weight:400;font-size:2.1rem;line-height:1.2;margin:.2rem 0 .4rem}
+h2{font-weight:400;font-style:italic;font-size:1.45rem;margin:2.6rem 0 .6rem;border-top:1px solid var(--rule);padding-top:1.2rem}
+h3{font-weight:600;font-size:1rem;margin:1.6rem 0 .4rem}
+.kicker{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:1.12rem;color:var(--muted)}
+a{color:var(--accent)}
+code,kbd,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.85em}
+table{border-collapse:collapse;width:100%;margin:1rem 0;font-size:.92rem}
+th,td{text-align:left;padding:.4rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:.85rem;color:var(--muted)}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:1rem 1.2rem;margin:1.2rem 0}
+.box.key{border-left:4px solid var(--accent)}
+.formula{font-family:ui-monospace,Menlo,monospace;font-size:.9rem;background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:.6rem .9rem;margin:.6rem 0;overflow-x:auto;white-space:pre}
+.timer{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.8rem;color:var(--muted)}
+.ask{border:1px dashed var(--accent);border-radius:8px;padding:.8rem 1.1rem;margin:2rem 0;font-size:.95rem}
+nav.course{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.8rem;display:flex;justify-content:space-between;border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem}
+/* widgets */
+.quiz-q,.drill{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:1rem 1.2rem;margin:1rem 0}
+.quiz-q p.q{margin:.1rem 0 .7rem;font-weight:600}
+.quiz-q button.opt{display:block;width:100%;text-align:left;margin:.35rem 0;padding:.5rem .8rem;border:1px solid var(--rule);border-radius:6px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.quiz-q button.opt:hover:not(:disabled){border-color:var(--accent)}
+.quiz-q button.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.quiz-q button.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.feedback{font-size:.88rem;margin-top:.5rem;color:var(--muted)}
+.score{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.85rem;margin-top:.8rem}
+.drill .row{display:grid;grid-template-columns:1fr 9rem auto;gap:.6rem;align-items:center;margin:.45rem 0}
+.drill input{font:inherit;font-family:ui-monospace,Menlo,monospace;font-size:.85rem;padding:.35rem .5rem;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+.drill .unit{font-size:.8rem;color:var(--muted)}
+.drill button,.quiz-reset{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.8rem;padding:.4rem .9rem;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;margin-top:.6rem}
+.drill .verdict{font-size:.85rem;margin:.15rem 0 .4rem}
+.drill .verdict.ok{color:var(--ok)} .drill .verdict.bad{color:var(--bad)}
+details.work{font-size:.85rem;margin-top:.6rem} details.work summary{cursor:pointer;color:var(--muted)}
+@media print{body{background:#fff;color:#000} .quiz-q button.opt{border-color:#999} nav.course,.ask{display:none}}
