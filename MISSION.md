@@ -6,7 +6,7 @@ Pass senior-level system design rounds at HFT firms and hedge funds, and later k
 ## Success looks like
 - Run a 60-minute design interview end-to-end without a script: requirements → estimates that drive the design → API/data model → high-level design → 2–3 deep dives → failure modes → wrap-up.
 - Design trading-domain systems (matching engine, market data distribution, pre-trade risk, tick store, backtester, real-time P&L) and defend latency, determinism and recovery choices with numbers.
-- Handle the classic big-tech questions (Ticketmaster, WhatsApp, news feed, Uber, ...) with the same framework.
+- Handle the classic big-tech questions (Ticketmaster, WhatsApp, news feed, Uber, ...) with the same framework, interleaved with the trading questions rather than after them.
 - Score 3+/4 on every rubric axis in mock interviews, two mocks in a row.
 
 ## Constraints
