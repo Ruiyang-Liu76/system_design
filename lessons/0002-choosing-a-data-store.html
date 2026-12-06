@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0002 · Choosing a data store, and a shard key that doesn't melt</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<div class="kicker">Session 0b · Foundations · 45 min</div>
+<h1>Choosing a data store, and a shard key that doesn't melt</h1>
+<p class="lede">Today's goal: answer "which database, and how do you split it?" in four sentences, with a reason an interviewer can't knock over.</p>
+<p class="timer">⏱ Test done (10 min) · read 12 min · drill 8 min · quiz 5 min · chat 10 min</p>
+
+<h2>1. Start from Postgres, then justify leaving it</h2>
+<p>Hello Interview's advice for interviews: "Most of the time, the right answer is a relational database". Their recommendation is "to stick with PostgreSQL" unless you have deep experience with something else (<a href="https://www.hellointerview.com/learn/system-design/core-concepts/data-modeling">Data Modeling</a>). So only switch stores when an access pattern <em>forces</em> you to, and name that pattern out loud.</p>
+
+<table>
+<tr><th>If the access pattern is…</th><th>Reach for</th><th>Because</th><th>The cost you accept</th></tr>
+<tr><td>Relational data, transactions, amendments, moderate write rate</td><td><strong>Postgres</strong> (default)</td><td>ACID, joins, constraints, mature tooling</td><td>One primary takes all writes. You scale it with replicas and partitioning, then shard later if you have to</td></tr>
+<tr><td>Huge write volume, access by key only, queries known in advance</td><td><strong>Cassandra / DynamoDB</strong></td><td>The partition key spreads data across nodes. Cassandra: "a partition key is used to partition data among the nodes" (<a href="https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/intro.html">docs</a>)</td><td>"You cannot perform joins in Cassandra" (<a href="https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/data-modeling_rdbms.html">docs</a>). You design one table per query and duplicate data across them</td></tr>
+<tr><td>Hot reads that need sub-millisecond responses, where losing a little data is OK</td><td><strong>Redis</strong> (as a cache)</td><td>In memory</td><td>With the default <code>appendfsync everysec</code>, "you may lose 1 second of data". With snapshots only (RDB), "the latest minutes" (<a href="https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/">Redis docs</a>)</td></tr>
+<tr><td>Large files (PDFs, video, raw dumps)</td><td><strong>Object store (S3)</strong></td><td>Cheap and effectively unlimited; the DB stores a pointer</td><td>No queries over the contents</td></tr>
+<tr><td>Scanning time ranges over billions of ticks</td><td><strong>Columnar / time-series</strong> (kdb+, ClickHouse)</td><td>Reads only the columns a query needs</td><td>Covered properly in question 5 (tick store)</td></tr>
+</table>
+
+<h2>2. Three words people mix up</h2>
+<table>
+<tr><th>Word</th><th>What it does</th><th>Solves</th></tr>
+<tr><td><strong>Replication</strong></td><td>Keeps the <em>same</em> data on several nodes</td><td>Failover, read scaling</td></tr>
+<tr><td><strong>Partitioning</strong> (in one DB)</td><td>Splits one big table into pieces, e.g. one per month</td><td>Retention: dropping a month is fast. Queries skip partitions they don't need</td></tr>
+<tr><td><strong>Sharding</strong></td><td>Splits data <em>across machines</em> by a shard key</td><td>Write throughput and data size beyond one machine</td></tr>
+</table>
+
+<p><strong>Partitioning by date is good.</strong> Postgres supports <code>PARTITION BY RANGE (trade_date)</code>. Dropping an old partition "is far faster than a bulk operation" and avoids the <code>VACUUM</code> cost of a bulk <code>DELETE</code> (<a href="https://www.postgresql.org/docs/current/ddl-partitioning.html">Postgres docs</a>). The planner also skips partitions a query can't touch (partition pruning). Watch out: Postgres says these benefits usually only pay off "when a table would otherwise be very large".</p>
+
+<p><strong>Sharding by date is usually bad.</strong> Every trade written today has today's date, so every write lands on the same shard while the others sit idle. Hello Interview gives a <code>created_at</code> shard key as the example of a bad choice: "All new writes go to the most recent shard" (<a href="https://www.hellointerview.com/learn/system-design/core-concepts/sharding">Sharding</a>). AWS rates "item creation date, rounded to … day" as a <em>Bad</em> partition key (<a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html">DynamoDB docs</a>). Each DynamoDB partition tops out at "3,000 read units per second and 1,000 write units per second" (<a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html">docs</a>), so one hot key caps you there no matter how big the table is.</p>
+
+<div class="box key">
+<strong>The pattern to say in interviews:</strong> "<em>Shard</em> by a hash of a high-cardinality key, such as <code>trade_id</code> or <code>account_id</code>, so writes spread evenly. Inside each shard, <em>partition</em> by date, so retention is a cheap <code>DROP</code>." Hello Interview calls hash sharding "the default and most common sharding strategy".
+</div>
+
+<h2>3. A cache is not where writes go</h2>
+<p>For a system of record, such as trade capture, a trade is only <em>captured</em> once it's in a durable store: a database commit or a replicated log such as Kafka. Redis's own docs say you can lose up to a second of writes, or minutes with snapshots only. So the line to say is: <strong>"Write durably first; cache to speed up <em>reads</em>."</strong> A cache in front of the write path just adds a way to lose trades.</p>
+
+<p class="note">From your test: 100 trades/s is a low write rate. The interesting question for trade capture isn't speed. It's "never lose a trade, never double-count one". We'll make that the deep dive in question 8.</p>
+
+<h2>4. Drill: your estimate, rebuilt with the formulas</h2>
+<p>Your assumptions from today: 500k trades/day, a 6.5 h session (23,400 s), 5× peak, 250 trading days, 5 years, RF 3. This time use <strong>2 KB</strong> per trade. The 2 MB/2 KB contrast is shown at the end. Write the unit after every number.</p>
+<div class="formula">avg QPS    = trades/day ÷ session seconds
+storage    = trades/DAY × bytes × days/yr × years × RF       ← per DAY, not per second
+bandwidth  = PEAK trades/SECOND × bytes                      ← per SECOND
+memory     = items you KEEP in RAM × bytes per item          ← a data structure, not a rate</div>
+<div class="drill" data-tol="2">
+  <div class="row" data-answer="21.4" data-label="Average QPS" data-unit="trades/s"></div>
+  <div class="row" data-answer="107" data-label="Peak QPS (5×)" data-unit="trades/s"></div>
+  <div class="row" data-answer="214000" data-label="Peak bandwidth" data-unit="bytes/s"></div>
+  <div class="row" data-answer="1e9" data-label="Ingest per day" data-unit="bytes/day"></div>
+  <div class="row" data-answer="3.75e12" data-label="5-year storage incl. RF 3" data-unit="bytes"></div>
+  <div class="row" data-answer="3.2e7" data-label="Dedup set: today's trade IDs × 64 B" data-unit="bytes"></div>
+  <details class="work"><summary>Show working</summary>
+  <div class="formula">avg:   5e5 / 2.3e4 ≈ 21 /s        peak: ≈ 107 /s
+bw:    107 /s × 2 KB ≈ 214 KB/s     (tiny)
+day:   5e5 × 2 KB = 1e9 B = 1 GB/day      (thousands × kilo = mega; millions × kilo = giga)
+5 yr:  1 GB × 250 × 5 × 3 ≈ 3.75 TB
+dedup: 5e5 × 64 B = 32 MB      (fits in any process)
+
+With 2 MB per trade instead: storage ≈ 3.75 PB.   billions × mega = peta.</div>
+  <p><strong>So:</strong> "≈ 4 TB over 5 years at ~100 writes/s fits one replicated Postgres, partitioned by trade date, with no sharding. I'll spend the deep dives on exactly-once capture." That's four sentences, and each one carries a number.</p>
+  </details>
+</div>
+
+<h2>5. Quick check</h2>
+<div class="quiz" data-quiz='[
+ {"q":"Trade-capture system of record: ~100 writes/s at peak, needs transactions and amendments. Your default store?","options":["Redis with AOF enabled","Postgres partitioned by date","Cassandra keyed by date","S3 bucket per day"],"answer":1,"why":"Relational, transactional, low write rate: the Postgres default holds. Date partitions make retention cheap."},
+ {"q":"Why is trade_date a bad shard key across machines?","options":["Dates cannot be hashed by most databases","Old dates are too slow to query","All of today&#39;s writes hit one shard","Date columns use too much disk space"],"answer":2,"why":"Every new trade has today&#39;s date, so one shard takes every write and the rest sit idle."},
+ {"q":"Why partition a Postgres trades table by month?","options":["It spreads writes across many more machines","It removes the need for any indexes","It makes every single query run faster","Dropping an old month is far faster"],"answer":3,"why":"DROP/DETACH of a partition is far faster than a bulk DELETE and avoids VACUUM. It does NOT spread load across machines."},
+ {"q":"Redis with appendfsync everysec crashes. What is the worst-case data loss?","options":["About one second","Nothing at all","About thirty minutes","The whole dataset"],"answer":0,"why":"Redis docs: with everysec, you may lose 1 second of data. With RDB snapshots only, minutes."},
+ {"q":"DynamoDB: the maximum write throughput of a single partition is…","options":["100 writes per second","1,000 writes per second","10,000 writes per second","unlimited with on-demand mode"],"answer":1,"why":"1,000 write units/s per partition (1 WCU = one write/s of an item up to 1 KB). A hot key caps you here."},
+ {"q":"A good shard key for an orders table spread across machines?","options":["order creation timestamp","order status value","hash of order_id","exchange name field"],"answer":2,"why":"High cardinality plus a hash gives an even spread. Status and exchange have few values; a timestamp makes the newest shard hot."},
+ {"q":"In Cassandra, where does data modeling start?","options":["From the fully normalized entity diagram","From the largest table you have","From the foreign key graph first","From the queries you need answered"],"answer":3,"why":"Cassandra docs: data modeling is query-driven. No joins, so you build one table per query."},
+ {"q":"Interviewer: “100 trades/s, so put writes in Redis to be fast?” Best reply:","options":["Yes, cache writes and flush hourly","No, write durably first, cache reads","Yes, Redis never loses any data","No, write every trade to S3"],"answer":1,"why":"A trade isn&#39;t captured until it&#39;s durable. Caches speed up reads; Redis can lose ~1 s of writes."}
+]'></div>
+
+<h2>6. Your turn: in chat with me</h2>
+<div class="ask">
+<p>Answer these two interviewer follow-ups <strong>in spoken style</strong>, 3–4 sentences each, with a number or a source in every answer:</p>
+<ol>
+<li>"You said you'd split the trades table by date. Is that sharding or partitioning, and why?"</li>
+<li>"Why Postgres and not Cassandra for trade capture? When would you change your mind?"</li>
+</ol>
+</div>
+
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> Hello Interview, <a href="https://www.hellointerview.com/learn/system-design/core-concepts/sharding">Sharding</a> (~15 min), then the AWS page on <a href="https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html">partition keys that spread load</a>, which has a short table rating keys Good/Bad.</p>
+<p>Reference sheets: <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/data-store-choice.md">data-store-choice.md</a> · <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/numbers-and-estimation.md">numbers-and-estimation.md</a> · <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/glossary.md">glossary.md</a></p>
+
+<p class="ask">❓ Anything unclear? Ask me in chat. Follow-up questions are the fastest way to close gaps.</p>
+
+<nav class="course"><span><a href="0001-the-60-minute-shape-and-estimates.html">← 0001 · 60-minute shape</a></span><span>Next: Q1 · URL shortener →</span></nav>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/drill.js"></script>
+</body>
+</html>

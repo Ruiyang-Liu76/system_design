@@ -6,14 +6,19 @@
 | Min | Phase | Prove |
 |---|---|---|
 | 0–5 | Clarify | Top 3 functional, top 3–5 non-functional requirements, written down |
-| 5–10 | Estimates | The number that picks the design |
-| 10–17 | API + data model | Contract and what's stored |
+| 5–8 | Targeted estimates | Only the 1–2 numbers that pick the design; say why you skip the rest |
+| 8–17 | API + data model | Contract and what's stored |
 | 17–30 | High-level design | Working end-to-end, naive is fine |
 | 30–48 | Deep dives | **You** lead: hard parts + numbers |
 | 48–55 | Failure + abuse | What breaks, blast radius, detection |
 | 55–60 | Wrap-up | Deliberate trade-offs, 10×, multi-region |
 
-**Rule:** estimate only when it changes the design, and always say what it changes.
+**Rules** (agreed 2026-12-05):
+1. Estimate only when it changes the design, and always say what it changes ([Hello Interview](https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery)).
+2. Skip out loud: "Storage is clearly small here, so I'll skip it; the number that matters is peak write rate."
+3. **Estimate at the point of decision.** Do the math in the deep dive where the choice is made ("do these partitions fit in RAM?").
+4. Exception: trading questions (matching engine, market data). Latency budgets and message rates *are* the design, so spend the time.
+5. Keep the full table in each cheat sheet anyway, so you can answer "how much storage?" if asked.
 
 ## Formulas
 ```

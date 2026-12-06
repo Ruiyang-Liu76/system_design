@@ -15,6 +15,13 @@
 - [Citadel system design overview (InterviewLegend)](https://interviewlegend.com/guides/companies/citadel/system-design/sd-overview): candidate-reported loop format.
 - [Design a stock exchange walkthrough (DEV)](https://dev.to/gowthampotureddi/design-a-stock-exchange-the-system-design-interview-walkthrough-2446): gateway → sequencer → engine → market data → ledger shape.
 
+### Data stores (verified 2026-12-05, used in lesson 0002)
+- [Hello Interview: Data Modeling](https://www.hellointerview.com/learn/system-design/core-concepts/data-modeling) · [Sharding](https://www.hellointerview.com/learn/system-design/core-concepts/sharding): Postgres as default; hash sharding default; time-key hot shards.
+- [AWS DynamoDB: partition key design](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html) · [uniform load](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-uniform-load.html): per-partition 3,000 RCU / 1,000 WCU; Good/Bad key table.
+- [PostgreSQL: Table Partitioning](https://www.postgresql.org/docs/current/ddl-partitioning.html): range partitioning, DROP/DETACH vs DELETE, pruning.
+- [Cassandra: Data modeling intro](https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/intro.html): query-driven, no joins, denormalization.
+- [Redis: Persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/): RDB vs AOF, ~1 s loss with everysec.
+
 ## Gaps (to find primary sources before the relevant session)
 - Primary sources for matching engines: LMAX architecture write-up, exchange protocol specs (e.g. Nasdaq ITCH / MoldUDP64, CME MDP 3.0).
 - Book-grade foundations: *Designing Data-Intensive Applications* (Kleppmann); Alex Xu *System Design Interview* Vol 1 & 2 (Vol 2 reportedly has a stock exchange chapter, to be confirmed).

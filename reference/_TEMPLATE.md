@@ -6,8 +6,8 @@
 | Min | Phase | Cover |
 |---|---|---|
 | 0–5 | Clarify | |
-| 5–10 | Estimates | |
-| 10–17 | API + data model | |
+| 5–8 | Targeted estimates (1–2 design-driving numbers) | |
+| 8–17 | API + data model | |
 | 17–30 | High-level design | |
 | 30–48 | Deep dives | |
 | 48–55 | Failure + abuse | |
@@ -18,13 +18,15 @@
 -
 **Non-functional**
 -
-| Quantity | Assumption | Result *(est.)* |
-|---|---|---|
-| Peak QPS | | |
-| Storage | | |
-| Bandwidth | | |
-| Connections | | |
-| Memory (key structures) | | |
+🗣 = say this out loud in the interview (it drives a decision). Other rows: preparation only, answer if asked.
+
+| Quantity | Assumption | Result *(est.)* | Say? / decision it drives |
+|---|---|---|---|
+| Peak QPS | | | |
+| Storage | | | |
+| Bandwidth | | | |
+| Connections | | | |
+| Memory (key structures) | | | |
 
 ## 3. Architecture
 {One-sentence lead-in.}

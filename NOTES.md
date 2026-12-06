@@ -10,6 +10,11 @@
 - Flag every estimate as an estimate. Name technologies with reasons and say which alternatives get rejected and why.
 - Plans are adjustable: "we can adjust if necessary."
 
+## Estimation policy (agreed 2026-12-05)
+- In interviews: targeted estimates (2–3 min), only design-driving numbers, skip the rest out loud; estimate at the point of decision. Trading questions are the exception: latency/message-rate numbers are the design.
+- Cheat sheets keep the full table, with a 🗣 column marking which rows to say.
+- Drills continue: the skill must be fast and correct when it matters.
+
 ## Session format (agreed 2026-12-01)
 - One question per week. Session 1 (45 min): spaced-recall quiz on last question → new pattern → learner starts the design, teacher corrects.
 - Between sessions: teacher writes the full cheat sheet; learner reviews/edits.
