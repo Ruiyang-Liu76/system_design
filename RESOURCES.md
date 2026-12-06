@@ -22,6 +22,10 @@
 - [Cassandra: Data modeling intro](https://cassandra.apache.org/doc/latest/cassandra/developing/data-modeling/intro.html): query-driven, no joins, denormalization.
 - [Redis: Persistence](https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/): RDB vs AOF, ~1 s loss with everysec.
 
+- [HI: Cassandra deep dive](https://www.hellointerview.com/learn/system-design/deep-dives/cassandra) · [HI: DynamoDB deep dive](https://www.hellointerview.com/learn/system-design/deep-dives/dynamodb): when to use and limitations. (HI Postgres page's scaling limits are paywalled.)
+- [Discord: billions of messages (2017)](https://discord.com/blog/how-discord-stores-billions-of-messages) · [trillions of messages (2023)](https://discord.com/blog/how-discord-stores-trillions-of-messages): best real-world Cassandra case study; use for WhatsApp question.
+- [Cassandra CQL DML: BATCH](https://cassandra.apache.org/doc/latest/cassandra/developing/cql/dml.html): logged batch semantics.
+
 ## Gaps (to find primary sources before the relevant session)
 - Primary sources for matching engines: LMAX architecture write-up, exchange protocol specs (e.g. Nasdaq ITCH / MoldUDP64, CME MDP 3.0).
 - Book-grade foundations: *Designing Data-Intensive Applications* (Kleppmann); Alex Xu *System Design Interview* Vol 1 & 2 (Vol 2 reportedly has a stock exchange chapter, to be confirmed).

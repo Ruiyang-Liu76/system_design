@@ -1,6 +1,7 @@
 # Teaching notes
 
 ## Preferences
+- **Vary example domains** (chat, feeds, URLs, ticketing, metrics, trading). Don't anchor every example on trade capture; trading leads only on trading questions. User feedback 2026-12-05: "I'm learning system design for different systems."
 - **After every session: commit and push to GitHub (main).** Standing instruction from user, 2026-12-03.
 - English is not the user's native language. Saying numbers aloud is hard. Practise spoken phrasing in every estimate drill; keep the `reference/speaking-numbers.md` sheet current.
 - User wants to be **tested** at the start of each session (closed-book). User self-reports when they peek, so ask them to answer without looking.

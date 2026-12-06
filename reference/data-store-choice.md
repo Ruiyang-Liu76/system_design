@@ -27,3 +27,17 @@
 
 ## Write path rule
 **Write durably first (DB commit or replicated log), cache only to speed up reads.** A cache on the write path is a way to lose trades.
+
+## When to leave Postgres for Cassandra / DynamoDB
+**Switch when (A or B) and C:**
+- **A.** Estimated writes or data size exceed one tuned primary (state an assumed figure + "I'd benchmark"; no universal number).
+- **B.** Multi-region writes or no-failover-downtime availability required.
+- **C.** Access is by known keys (+ time order); no joins, no ad-hoc queries.
+Alternative to name: shard Postgres yourself, then ask whether access is simple enough that NoSQL is less work.
+
+**Fits:** chat messages, activity feeds, event logs, IoT/metrics: append-heavy, read by key + time.
+**Poor fit:** money/ledgers, amendments, multi-row transactions, ad-hoc analytics. Cassandra "does not offer transaction support or any notion of ACID" ([HI](https://www.hellointerview.com/learn/system-design/deep-dives/cassandra)); logged batches complete "eventually … (or none will)" but are isolated only within one partition ([docs](https://cassandra.apache.org/doc/latest/cassandra/developing/cql/dml.html)).
+**Failed multi-table write ≠ backfill:** a failure leaves *one row* inconsistent → retry/repair it. A *new query* needs a new table → backfill history.
+
+**Real example: Discord messages.** 2017: 120M+ msgs/day, 12 nodes, RF 3, ~1 TB/node, partition key `channel_id`, ~50/50 read/write, chose availability over consistency ([2017](https://discord.com/blog/how-discord-stores-billions-of-messages)). 2022: 177 nodes, trillions of msgs; hot partitions + compaction lag → moved to ScyllaDB, 72 nodes ([2023](https://discord.com/blog/how-discord-stores-trillions-of-messages)).
+**DynamoDB in interviews:** "you can often justify using DynamoDB for almost any persistence layer needs"; downsides: AWS lock-in, cost at hundreds of thousands of writes/s, weak joins/aggregations ([HI](https://www.hellointerview.com/learn/system-design/deep-dives/dynamodb)).
