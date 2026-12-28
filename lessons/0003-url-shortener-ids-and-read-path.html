@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0003 · URL shortener: unique IDs and a read path that survives 600k/s</title>
+<link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+<main>
+
+<div class="kicker">Q1 · URL shortener (Bitly) · Learn session · 45 min</div>
+<h1>Unique IDs, and a read path that survives 600k requests a second</h1>
+<p class="lede">Today's goal: be able to defend the two decisions interviewers always probe in this question. How do you make every short code unique? And how do redirects stay under 100 ms at a 100× spike?</p>
+<p class="timer">⏱ Warm-up test done (10 min) · read 12 min · drill 8 min · quiz 5 min · your design in chat 10 min</p>
+
+<h2>1. The question, scoped</h2>
+<p>From Hello Interview's <a href="https://www.hellointerview.com/learn/system-design/problem-breakdowns/bitly">Bitly breakdown</a>:</p>
+<table>
+<tr><th>Functional (top 2)</th><th>Non-functional</th></tr>
+<tr><td>Submit a long URL → get a short one (optional: custom alias, expiry)<br>Visit the short URL → get redirected to the original</td><td>Every short code maps to exactly one long URL<br>Redirect in under 100 ms<br>99.99% available: <strong>availability over consistency</strong><br>1B URLs, 100M daily active users</td></tr>
+</table>
+<p><strong>The number that shapes the design:</strong> about <strong>1,000 reads for every write</strong>. Reads outnumber writes so heavily that almost the whole design is about the read path. Writes are about 1 per second, so you skip estimating them and say so.</p>
+
+<h2>2. Decision one: how to generate the short code</h2>
+<table>
+<tr><th>Option</th><th>How</th><th>Problem</th></tr>
+<tr><td>Hash the long URL</td><td>SHA-256 → base62 → take the first N characters</td><td>Collisions. You need a UNIQUE constraint plus retries with a salt</td></tr>
+<tr><td><strong>Counter + base62</strong> ✅</td><td>Global counter (Redis <code>INCR</code>) → encode in base62 (0–9, A–Z, a–z)</td><td>Codes are sequential and guessable. Hello Interview suggests XOR-ing with a secret key</td></tr>
+</table>
+<p>Hello Interview picks the counter: "Each counter value is unique, eliminating the risk of collisions without the need for additional checks." <code>INCR</code> is atomic because Redis runs commands on a single thread.</p>
+
+<div class="formula">How long must a code be?   62^6 ≈ 56 billion    62^7 ≈ 3.5 trillion
+1 billion in base62 = "15ftgG"  →  6 characters covers our 1B URLs with ~50× room</div>
+
+<p><strong>The follow-up you'll get:</strong> "Isn't one Redis counter a bottleneck, or a single point of failure?" Answer with <em>counter batching</em>. Each app server takes a block of 1,000 IDs with a single <code>INCRBY 1000</code> and hands them out from memory. Counter traffic drops 1000×. If a server crashes, the unused IDs in its block are lost. That's fine, because codes only need to be unique, not contiguous.</p>
+
+<h2>3. Decision two: the read path</h2>
+<p>Hello Interview's estimate: 100M daily active users × 5 redirects a day = 500M per day, which is <strong>≈ 5.8k/s on average</strong>. Allow 100× for viral spikes and you get <strong>≈ 600k/s at peak</strong>. One database can't serve that, so you add layers:</p>
+<ol>
+<li><strong>Cache-aside in Redis.</strong> Look up the code in the cache. On a miss, read the database and store the result in the cache with LRU eviction. Memory is ~100 ns; an SSD read is ~0.1 ms (figures quoted by Hello Interview).</li>
+<li><strong>CDN / edge.</strong> Cache popular mappings at CDN points of presence, or redirect from an edge function such as Cloudflare Workers, so most requests never reach your servers.</li>
+<li><strong>Cache TTL ≤ the URL's expiry</strong>, so an expired link never gets served from cache.</li>
+</ol>
+
+<div class="box key">
+<strong>Memory = what you deliberately keep in RAM × bytes each.</strong> This is where today's warm-up test fits in. The memory question here is "how big is the cache?", not "messages per second × size". That second one gives bytes <em>per second</em>, which is bandwidth. If the hot set is 20% of 1B URLs at 500 bytes each, the cache is 100 GB. That's about the RAM of one large box, so you'd say: "a few Redis nodes, sharded by short code."
+</div>
+
+<h3>301 or 302?</h3>
+<p>MDN defines <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/301">301</a> as "permanently moved" and <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/302">302</a> as "temporarily moved". Hello Interview's argument is that browsers typically cache a 301, so later clicks skip your servers. Fewer requests reach you, but you lose click tracking and you can't expire or change the link. <strong>Their pick is 302</strong>, for control and analytics. Return <strong>410 Gone</strong> for expired links. <span class="note">(The browser-caching claim comes from Hello Interview, not MDN.)</span></p>
+
+<h2>4. Drill: the numbers that drive the design</h2>
+<p>Assume: 100M daily active users, 5 redirects each per day, a 100× spike, 1B URLs at 500 bytes, and the top 20% of URLs cached. Write the unit with every number.</p>
+<div class="drill" data-tol="2">
+  <div class="row" data-answer="5787" data-label="Average redirect rate" data-unit="req/s"></div>
+  <div class="row" data-answer="578700" data-label="Peak redirect rate (100×)" data-unit="req/s"></div>
+  <div class="row" data-answer="5e11" data-label="Storage for 1B URLs (no replicas)" data-unit="bytes"></div>
+  <div class="row" data-answer="1e11" data-label="Cache size: 20% hot × 500 B" data-unit="bytes"></div>
+  <div class="row" data-answer="5.68e10" data-label="Codes available with 6 base62 chars" data-unit="codes"></div>
+  <details class="work"><summary>Show working</summary>
+  <div class="formula">avg:    1e8 × 5 = 5e8 /day ÷ 1e5 s ≈ 5k/s      (exact 86,400 → 5.8k/s)
+peak:   × 100 ≈ 580k/s
+store:  1e9 × 500 B = 5e11 B = 500 GB          (billions × hundreds = hundreds of giga)
+cache:  0.2 × 1e9 × 500 B = 1e11 B = 100 GB    ← a STOCK held in RAM, not a rate
+codes:  62^6 ≈ 5.7e10 = 57 billion</div>
+  <p><strong>So:</strong> "500 GB fits on one database with replicas, so I won't shard storage. 580k/s at peak is a job for the cache and CDN, not the database. A 100 GB cache means a small sharded Redis cluster. Six characters gives 57 billion codes, about 50× headroom over 1B."</p>
+  </details>
+</div>
+
+<h2>5. Quick check</h2>
+<div class="quiz" data-quiz='[
+ {"q":"Why does Hello Interview prefer a counter over hashing the URL?","options":["Hashing is far too slow overall","Counters never produce duplicate codes ever","Counters make the codes much shorter","Hashing needs a much bigger database"],"answer":1,"why":"Every counter value is unique, so there is no collision check. Hashing needs a UNIQUE constraint plus retries."},
+ {"q":"A single Redis counter worries the interviewer. Best fix?","options":["Each server leases its ID blocks","Switch to hashing the long URLs","Add a lock around the counter","Use the database auto increment column"],"answer":0,"why":"INCRBY 1000 hands each server a block. Counter traffic drops 1000×, and gaps after a crash don&#39;t matter."},
+ {"q":"Redirects: 5,800/s average, 580k/s at peak. Where must most peak reads be served?","options":["Postgres read replicas handle it all","The primary database serves them directly","An object store like Amazon S3","The cache and the CDN edge"],"answer":3,"why":"Memory (~100 ns) and the edge absorb the spike. Databases handle the long tail of cache misses."},
+ {"q":"Cache keeps 200M URLs at 500 bytes each. Memory needed?","options":["About 100 GB","About 100 MB","About 100 TB","About 10 GB"],"answer":0,"why":"2e8 × 500 B = 1e11 B = 100 GB. Memory = items held × size, a stock, not a rate."},
+ {"q":"Why would Hello Interview return 302 rather than 301?","options":["302 is faster for every single browser","301 is not allowed for short links","302 keeps click tracking and future control","301 breaks the links on mobile browsers"],"answer":2,"why":"Browsers typically cache 301s, so you lose click data and can&#39;t expire or change the link."},
+ {"q":"About how many codes do 6 base62 characters give?","options":["About 56 million","About 56 trillion","About 5.6 billion","About 56 billion"],"answer":3,"why":"62^6 ≈ 5.7 × 10¹⁰. Seven characters give ~3.5 trillion."},
+ {"q":"Write rate is about one new URL per second. What do you say?","options":["Shard the database by date","Writes are trivial, focus reads","Put writes into the cache","Buy a bigger write primary"],"answer":1,"why":"Name the number, then the decision it drives: the 1000:1 read ratio puts the design effort on the read path."}
+]'></div>
+
+<h2>6. Your turn: start the design (chat with me)</h2>
+<div class="ask">
+<p>In spoken style, using the <strong>first four phases</strong> of the 60-minute plan:</p>
+<ol>
+<li><strong>Clarify:</strong> 2 functional + 3 non-functional requirements.</li>
+<li><strong>Estimate:</strong> only the 1–2 numbers that drive the design, each with its "so…".</li>
+<li><strong>API:</strong> the two endpoints, with the status codes.</li>
+<li><strong>High-level design:</strong> list the boxes, client → … → store, for the write path and the read path.</li>
+</ol>
+<p>I'll play the interviewer and push on one weak spot. After this session I'll write the full cheat sheet, and the mock comes next.</p>
+</div>
+
+<h2>Read next</h2>
+<p><strong>Primary source:</strong> Hello Interview, <a href="https://www.hellointerview.com/learn/system-design/problem-breakdowns/bitly">Design a URL Shortener like Bit.ly</a> (~25 min). Read it after you try section 6, not before.</p>
+<p>Reference sheets: <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/numbers-and-estimation.md">numbers-and-estimation.md</a> · <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/data-store-choice.md">data-store-choice.md</a> · <a href="https://github.com/Ruiyang-Liu76/system_design/blob/main/reference/glossary.md">glossary.md</a></p>
+
+<p class="ask">❓ Anything unclear? Ask me in chat. Questions are the fastest way to close gaps.</p>
+
+<nav class="course"><span><a href="0002-choosing-a-data-store.html">← 0002 · Data stores</a></span><span>Next: Q1 cheat sheet + mock →</span></nav>
+</main>
+<script src="../assets/quiz.js"></script>
+<script src="../assets/drill.js"></script>
+</body>
+</html>

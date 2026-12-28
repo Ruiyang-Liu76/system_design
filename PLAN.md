@@ -14,7 +14,7 @@ Interleaving domains builds transfer: the same patterns show up in different clo
 
 | # | Question | Domain | New pattern / tech it introduces | Status |
 |---|---|---|---|---|
-| 1 | URL shortener (Bitly) | General | Scaling reads, caching, ID generation | ☐ |
+| 1 | URL shortener (Bitly) | General | Scaling reads, caching, ID generation | Learn ✅ · [cheat sheet](reference/q01-url-shortener.md) · mock ☐ |
 | 2 | Ticketmaster | General | Contention: holds, locks, reservation expiry | ☐ |
 | 3 | Order matching engine / mini exchange | Trading | Sequencer, single-threaded deterministic core, order book data structures, CPU cache, replay recovery | ☐ |
 | 4 | WhatsApp | General | Real-time updates (WebSockets), presence, delivery guarantees, Cassandra-style message store | ☐ |

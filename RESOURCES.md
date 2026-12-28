@@ -26,7 +26,14 @@
 - [Discord: billions of messages (2017)](https://discord.com/blog/how-discord-stores-billions-of-messages) · [trillions of messages (2023)](https://discord.com/blog/how-discord-stores-trillions-of-messages): best real-world Cassandra case study; use for WhatsApp question.
 - [Cassandra CQL DML: BATCH](https://cassandra.apache.org/doc/latest/cassandra/developing/cql/dml.html): logged batch semantics.
 
-## Gaps (to find primary sources before the relevant session)
+### Q1 URL shortener / unique IDs (verified 2026-12-27)
+- [HI: Design Bitly](https://www.hellointerview.com/learn/system-design/problem-breakdowns/bitly): primary source for Q1. Counter + base62, 302, cache + CDN, 600k/s peak.
+- [Postgres sequence functions](https://www.postgresql.org/docs/current/functions-sequence.html) · [CREATE SEQUENCE](https://www.postgresql.org/docs/current/sql-createsequence.html): atomic nextval, gaps, CACHE.
+- [Flickr ticket servers (2010)](https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap/): odd/even ID servers.
+- [MDN 301](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/301) · [MDN 302](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/302).
+
+## Gaps
+- Twitter Snowflake primary source (blog.x.com returned 403); find an archived copy or the snowflake-2010 tag. (to find primary sources before the relevant session)
 - Primary sources for matching engines: LMAX architecture write-up, exchange protocol specs (e.g. Nasdaq ITCH / MoldUDP64, CME MDP 3.0).
 - Book-grade foundations: *Designing Data-Intensive Applications* (Kleppmann); Alex Xu *System Design Interview* Vol 1 & 2 (Vol 2 reportedly has a stock exchange chapter, to be confirmed).
 - Tick-store references (kdb+ docs, Parquet/ClickHouse time-series guidance).
