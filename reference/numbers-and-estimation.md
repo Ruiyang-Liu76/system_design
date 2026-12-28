@@ -14,6 +14,7 @@
 | 55–60 | Wrap-up | Deliberate trade-offs, 10×, multi-region |
 
 **Rules** (agreed 2026-12-05):
+0. **Every number gets one line of where it came from** (driver × factor ÷ time). A number with no derivation is the first thing an interviewer challenges.
 1. Estimate only when it changes the design, and always say what it changes ([Hello Interview](https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery)).
 2. Skip out loud: "Storage is clearly small here, so I'll skip it; the number that matters is peak write rate."
 3. **Estimate at the point of decision.** Do the math in the deep dive where the choice is made ("do these partitions fit in RAM?").
